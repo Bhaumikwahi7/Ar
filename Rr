@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arm Wrestling Arena</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,900;1,700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #e80000;
+  --deep-red: #7a0000;
+  --gold: #ffd700;
+  --dark-gold: #b8860b;
+  --bg: #040404;
+  --surface: #0c0c0c;
+  --surface2: #141414;
+  --border: rgba(255,255,255,0.06);
+  --text: #f2f2f2;
+  --muted: #777;
+  --glow-red: 0 0 25px rgba(232,0,0,0.8), 0 0 80px rgba(232,0,0,0.25);
+  --glow-gold: 0 0 25px rgba(255,215,0,0.8), 0 0 80px rgba(255,215,0,0.25);
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 9999; opacity: 0.5;
+}
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: #000; }
+::-webkit-scrollbar-thumb { background: var(--red); }
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* HERO */
+.hero {
+  height: 100vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 80px;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(110deg, rgba(0,0,0,0.97) 38%, rgba(20,0,0,0.4) 100%),
+    url('https://i.ytimg.com/vi/QjmpAS2sIGY/hq720.jpg') center/cover no-repeat;
+  animation: bgBreathe 9s ease-in-out infinite alternate;
+}
+@keyframes bgBreathe { from{transform:scale(1);} to{transform:scale(1.06);} }
+.hero::after {
+  content:''; position:absolute; bottom:0; left:0; right:0;
+  height:320px;
+  background:linear-gradient(to top, var(--bg), transparent);
+  pointer-events:none; z-index:1;
+}
+.hero-slash {
+  position:absolute; right:18%; top:0; bottom:0; width:3px;
+  background:linear-gradient(to bottom,transparent,var(--red),transparent);
+  box-shadow:var(--glow-red); transform:skewX(-8deg); opacity:0.5;
+}
+.hero-scanlines {
+  position:absolute; inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(255,0,0,0.012) 3px,rgba(255,0,0,0.012) 6px);
+  pointer-events:none;
+  animation:scanDrift 6s linear infinite;
+}
+@keyframes scanDrift { from{background-position:0 0;} to{background-position:0 120px;} }
+.hero-content { position:relative; z-index:2; max-width:680px; }
+.hero-tag {
+  display:inline-flex; align-items:center; gap:10px;
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:12px; font-weight:700; letter-spacing:7px; text-transform:uppercase;
+  color:var(--red); margin-bottom:22px;
+  animation:fadeUp 0.8s ease both;
+}
+.hero-tag::before { content:''; width:36px; height:2px; background:var(--red); box-shadow:var(--glow-red); }
+.hero h1 {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(72px,10.5vw,140px); line-height:0.88; letter-spacing:5px;
+  text-shadow:var(--glow-red); animation:fadeUp 0.8s 0.12s ease both;
+}
+.hero h1 em { color:var(--red); font-style:normal; display:block; }
+.hero-desc { font-size:17px; color:#999; margin:22px 0 38px; line-height:1.55; animation:fadeUp 0.8s 0.24s ease both; }
+.hero-btns { display:flex; gap:14px; animation:fadeUp 0.8s 0.36s ease both; }
+.btn-fire {
+  display:inline-flex; align-items:center; gap:10px;
+  background:var(--red); color:#fff;
+  padding:15px 34px; border:none; border-radius:3px;
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:15px; font-weight:700; letter-spacing:4px; text-transform:uppercase;
+  cursor:pointer; position:relative; overflow:hidden;
+  transition:transform 0.2s, box-shadow 0.2s;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,12px 100%);
+}
+.btn-fire::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent);
+  transform:translateX(-100%); transition:transform 0.55s;
+}
+.btn-fire:hover::before { transform:translateX(100%); }
+.btn-fire:hover { transform:translateY(-3px); box-shadow:var(--glow-red); }
+.btn-ghost {
+  display:inline-flex; align-items:center; gap:10px;
+  background:transparent; color:#bbb;
+  padding:15px 34px; border:1px solid rgba(255,255,255,0.15); border-radius:3px;
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:15px; font-weight:700; letter-spacing:4px; text-transform:uppercase;
+  cursor:pointer; transition:border-color 0.3s,color 0.3s,transform 0.2s;
+  clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);
+}
+.btn-ghost:hover { border-color:rgba(232,0,0,0.6); color:#fff; transform:translateY(-3px); }
+.hero-strip {
+  position:absolute; bottom:70px; left:80px; right:80px;
+  display:flex; z-index:2;
+  border:1px solid rgba(255,255,255,0.07); border-radius:4px; overflow:hidden;
+  backdrop-filter:blur(6px); background:rgba(0,0,0,0.5);
+  animation:fadeUp 0.8s 0.5s ease both;
+}
+.h-stat {
+  flex:1; padding:18px 28px;
+  border-right:1px solid rgba(255,255,255,0.07); position:relative; overflow:hidden;
+}
+.h-stat:last-child { border-right:none; }
+.h-stat::before {
+  content:''; position:absolute; bottom:0; left:0; width:0; height:2px;
+  background:var(--red); box-shadow:var(--glow-red); transition:width 1.2s ease;
+}
+.h-stat.lit::before { width:100%; }
+.h-stat-val { font-family:'Bebas Neue',sans-serif; font-size:40px; color:var(--red); line-height:1; text-shadow:var(--glow-red); }
+.h-stat-key { font-family:'Barlow Condensed',sans-serif; font-size:11px; font-weight:700; letter-spacing:4px; text-transform:uppercase; color:var(--muted); margin-top:2px; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(32px);} to{opacity:1;transform:translateY(0);} }
+
+/* SECTION */
+.section { padding:90px 80px; position:relative; }
+.s-eyebrow { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.s-eyebrow::before { content:''; width:40px; height:3px; background:var(--red); box-shadow:var(--glow-red); flex-shrink:0; }
+.s-eyebrow span { font-family:'Barlow Condensed',sans-serif; font-size:11px; font-weight:700; letter-spacing:6px; text-transform:uppercase; color:var(--red); }
+.s-title { font-family:'Bebas Neue',sans-serif; font-size:52px; letter-spacing:3px; line-height:1; }
+.s-title b { color:var(--red); font-weight:400; }
+.s-header { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:44px; }
+.s-see-all { font-family:'Barlow Condensed',sans-serif; font-size:13px; font-weight:700; letter-spacing:4px; text-transform:uppercase; color:var(--muted); cursor:pointer; border-bottom:1px solid transparent; padding-bottom:3px; transition:color 0.3s,border-color 0.3s; }
+.s-see-all:hover { color:var(--red); border-color:var(--red); }
+.sep { width:calc(100% - 160px); margin:0 80px; height:1px; background:linear-gradient(90deg,transparent,rgba(232,0,0,0.35),transparent); }
+.reveal { opacity:0; transform:translateY(44px); transition:opacity 0.75s ease,transform 0.75s ease; }
+.reveal.in { opacity:1; transform:translateY(0); }
+
+/* SHOWDOWNS */
+.showdowns-shell { display:grid; grid-template-columns:280px 1fr; gap:0; border:1px solid var(--border); border-radius:8px; overflow:hidden; min-height:520px; }
+.sd-tabs { background:#080808; border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+.sd-tab { padding:22px 24px; border-bottom:1px solid var(--border); cursor:pointer; position:relative; transition:background 0.25s; overflow:hidden; }
+.sd-tab::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:transparent; transition:background 0.3s,box-shadow 0.3s; }
+.sd-tab:hover { background:rgba(255,255,255,0.025); }
+.sd-tab.active { background:var(--surface); }
+.sd-tab.active::before { background:var(--red); box-shadow:var(--glow-red); }
+.sd-tab-num { font-family:'Bebas Neue',sans-serif; font-size:11px; letter-spacing:3px; color:var(--muted); margin-bottom:5px; }
+.sd-tab-title { font-family:'Barlow Condensed',sans-serif; font-size:18px; font-weight:700; letter-spacing:1px; line-height:1.1; color:#ccc; transition:color 0.25s; }
+.sd-tab.active .sd-tab-title { color:#fff; }
+.sd-tab-badge { display:inline-block; margin-top:8px; font-family:'Barlow Condensed',sans-serif; font-size:9px; font-weight:700; letter-spacing:3px; text-transform:uppercase; padding:3px 9px; border-radius:2px; }
+.badge-champ { background:rgba(232,0,0,0.2); border:1px solid rgba(232,0,0,0.5); color:var(--red); }
+.badge-grudge { background:rgba(255,100,0,0.15); border:1px solid rgba(255,100,0,0.4); color:#ff6400; }
+.badge-main { background:rgba(255,215,0,0.12); border:1px solid rgba(255,215,0,0.4); color:var(--gold); }
+.badge-semi { background:rgba(150,150,255,0.12); border:1px solid rgba(150,150,255,0.4); color:#9696ff; }
+.badge-final { background:rgba(0,200,120,0.12); border:1px solid rgba(0,200,120,0.4); color:#00c878; }
+.sd-panel { position:relative; overflow:hidden; background:var(--surface); }
+.sd-pane { position:absolute; inset:0; opacity:0; pointer-events:none; transition:opacity 0.45s ease; display:flex; flex-direction:column; }
+.sd-pane.active { opacity:1; pointer-events:auto; }
+.sd-img-wrap { flex:1; position:relative; overflow:hidden; }
+.sd-img-wrap img { width:100%; height:100%; object-fit:cover; object-position:center; filter:saturate(0.65) brightness(0.8); transition:filter 0.5s,transform 0.6s; }
+.sd-pane.active .sd-img-wrap img { filter:saturate(0.9) brightness(1); animation:panelZoom 0.6s ease forwards; }
+@keyframes panelZoom { from{transform:scale(1.04);} to{transform:scale(1);} }
+.sd-img-wrap::after { content:''; position:absolute; inset:0; background:linear-gradient(to top,rgba(0,0,0,0.95) 0%,rgba(0,0,0,0.2) 60%,transparent 100%); }
+.sd-info { position:absolute; bottom:0; left:0; right:0; padding:28px 32px; z-index:2; }
+.sd-info-badge { font-family:'Barlow Condensed',sans-serif; font-size:10px; font-weight:700; letter-spacing:4px; text-transform:uppercase; display:inline-block; padding:4px 12px; border-radius:2px; margin-bottom:12px; }
+.sd-title { font-family:'Bebas Neue',sans-serif; font-size:38px; letter-spacing:3px; line-height:1; margin-bottom:10px; text-shadow:0 2px 20px rgba(0,0,0,0.8); }
+.sd-fighters { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+.sd-fighter { font-family:'Barlow Condensed',sans-serif; font-size:18px; font-weight:700; letter-spacing:1px; flex:1; }
+.sd-fighter.r { text-align:right; }
+.sd-vs { font-family:'Bebas Neue',sans-serif; font-size:22px; color:var(--red); text-shadow:var(--glow-red); letter-spacing:2px; flex-shrink:0; }
+.sd-meta { display:flex; gap:20px; }
+.sd-meta-item { font-family:'Barlow Condensed',sans-serif; font-size:13px; letter-spacing:2px; color:#888; }
+.sd-meta-item strong { color:#ccc; }
+.sd-play-btn {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%) scale(0.8);
+  width:72px; height:72px; border-radius:50%;
+  background:rgba(232,0,0,0.88);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; z-index:3;
+  box-shadow:var(--glow-red),0 0 0 8px rgba(232,0,0,0.15);
+  transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1),box-shadow 0.3s;
+  opacity:0;
+}
+.sd-pane.active .sd-play-btn { opacity:1; transform:translate(-50%,-50%) scale(1); transition:opacity 0.4s 0.2s,transform 0.4s 0.2s cubic-bezier(0.34,1.56,0.64,1); }
+.sd-play-btn:hover { transform:translate(-50%,-50%) scale(1.12) !important; box-shadow:var(--glow-red),0 0 0 16px rgba(232,0,0,0.1); }
+.sd-play-btn svg { width:24px; fill:#fff; margin-left:4px; }
+
+/* ═══════════════════════════════
+   FIGHTERS GRID  
+═══════════════════════════════ */
+.fighters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.fighter-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+  cursor: default;
+  transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+}
+.fighter-card:hover {
+  border-color: rgba(232,0,0,0.3);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  transform: translateY(-4px);
+}
+
+/* GOLD CHAMPION (Devon) */
+.fighter-card.champ-gold {
+  border-color: rgba(255,215,0,0.3);
+  background: linear-gradient(160deg, rgba(255,215,0,0.06) 0%, var(--surface) 50%);
+  box-shadow: 0 0 0 1px rgba(255,215,0,0.15), inset 0 1px 0 rgba(255,215,0,0.12);
+}
+.fighter-card.champ-gold:hover {
+  border-color: rgba(255,215,0,0.6);
+  box-shadow: 0 20px 60px rgba(255,215,0,0.15), 0 0 0 1px rgba(255,215,0,0.4), inset 0 1px 0 rgba(255,215,0,0.2);
+  transform: translateY(-6px);
+}
+.fighter-card.champ-gold::after {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, transparent 0%, var(--gold) 40%, var(--dark-gold) 60%, transparent 100%);
+  box-shadow: var(--glow-gold);
+}
+
+/* RED CHAMPION (Levan, Vitaly) */
+.fighter-card.champ-red {
+  border-color: rgba(232,0,0,0.35);
+  background: linear-gradient(160deg, rgba(232,0,0,0.07) 0%, var(--surface) 50%);
+  box-shadow: 0 0 0 1px rgba(232,0,0,0.18), inset 0 1px 0 rgba(232,0,0,0.14);
+}
+.fighter-card.champ-red:hover {
+  border-color: rgba(232,0,0,0.7);
+  box-shadow: 0 20px 60px rgba(232,0,0,0.18), 0 0 0 1px rgba(232,0,0,0.5), inset 0 1px 0 rgba(232,0,0,0.2);
+  transform: translateY(-6px);
+}
+.fighter-card.champ-red::after {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, transparent 0%, var(--red) 40%, var(--deep-red) 60%, transparent 100%);
+  box-shadow: var(--glow-red);
+}
+
+.fc-img-wrap { height: 220px; position: relative; overflow: hidden; }
+.fc-img-wrap img { width:100%; height:100%; object-fit:cover; object-position:top center; filter:saturate(0.5) brightness(0.75); transition: filter 0.5s, transform 0.5s; }
+.fighter-card:hover .fc-img-wrap img { filter:saturate(0.9) brightness(1); transform:scale(1.05); }
+.fc-img-wrap::after { content:''; position:absolute; inset:0; background:linear-gradient(to top,var(--surface) 0%,rgba(0,0,0,0.1) 70%,transparent 100%); }
+
+/* Gold gradient overlay for Devon */
+.fighter-card.champ-gold .fc-img-wrap::after {
+  background: linear-gradient(to top, rgba(20,14,0,1) 0%, rgba(255,215,0,0.04) 60%, transparent 100%);
+}
+/* Red gradient overlay for Levan/Vitaly */
+.fighter-card.champ-red .fc-img-wrap::after {
+  background: linear-gradient(to top, rgba(20,0,0,1) 0%, rgba(232,0,0,0.04) 60%, transparent 100%);
+}
+
+.fc-rank {
+  position: absolute; top:14px; left:14px; z-index:2;
+  font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:3px;
+  background:rgba(0,0,0,0.8); border:1px solid rgba(255,255,255,0.12); padding:4px 12px; border-radius:3px;
+}
+.fighter-card.champ-gold .fc-rank { background:rgba(255,215,0,0.15); border-color:var(--gold); color:var(--gold); }
+.fighter-card.champ-red .fc-rank { background:rgba(232,0,0,0.15); border-color:var(--red); color:#ff6060; }
+.fc-wr-badge {
+  position:absolute; top:14px; right:14px; z-index:2;
+  font-family:'Bebas Neue',sans-serif; font-size:20px; color:var(--red);
+  text-shadow:var(--glow-red);
+}
+.fighter-card.champ-gold .fc-wr-badge { color:var(--gold); text-shadow:var(--glow-gold); }
+.fighter-card.champ-red .fc-wr-badge { color:#ff4040; text-shadow:var(--glow-red); }
+.fc-body { padding:20px 22px 22px; }
+.fc-name { font-family:'Bebas Neue',sans-serif; font-size:30px; letter-spacing:2px; line-height:1; }
+.fighter-card.champ-gold .fc-name { color:var(--gold); }
+.fighter-card.champ-red .fc-name { color:#ff6060; }
+.fc-alias { font-family:'Barlow Condensed',sans-serif; font-size:12px; font-weight:700; letter-spacing:4px; text-transform:uppercase; color:var(--red); margin:4px 0 16px; }
+.fighter-card.champ-gold .fc-alias { color:var(--dark-gold); }
+.fighter-card.champ-red .fc-alias { color:var(--red); }
+.fc-quick-stats { display:flex; gap:0; border:1px solid var(--border); border-radius:4px; overflow:hidden; margin-bottom:16px; }
+.fc-qs { flex:1; padding:10px 8px; text-align:center; border-right:1px solid var(--border); }
+.fc-qs:last-child { border-right:none; }
+.fc-qs-val { font-family:'Bebas Neue',sans-serif; font-size:22px; color:var(--text); }
+.fc-qs-key { font-family:'Barlow Condensed',sans-serif; font-size:9px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--muted); }
+.fc-actions { display:flex; gap:10px; }
+.fc-btn {
+  flex:1; display:flex; align-items:center; justify-content:center; gap:7px;
+  padding:11px 0; border:none; border-radius:3px;
+  font-family:'Barlow Condensed',sans-serif; font-size:13px; font-weight:700;
+  letter-spacing:3px; text-transform:uppercase; cursor:pointer;
+  position:relative; overflow:hidden; transition:transform 0.2s, box-shadow 0.2s, background 0.2s;
+  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+}
+.fc-btn::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.1),transparent); transform:translateX(-100%); transition:transform 0.4s; }
+.fc-btn:hover::before { transform:translateX(100%); }
+.fc-btn-matches { background:var(--red); color:#fff; }
+.fc-btn-matches:hover { transform:translateY(-2px); box-shadow:var(--glow-red); }
+.live-pip-btn { width:7px; height:7px; border-radius:50%; background:#fff; position:relative; flex-shrink:0; display:inline-block; }
+.live-pip-btn::after { content:''; position:absolute; inset:-3px; border-radius:50%; border:1px solid rgba(255,255,255,0.7); animation:pingPip 1.4s ease-out infinite; }
+@keyframes pingPip { 0%{transform:scale(1);opacity:1;} 100%{transform:scale(2.8);opacity:0;} }
+.fc-btn-analysis { background:rgba(255,255,255,0.07); color:#ccc; border:1px solid rgba(255,255,255,0.12); }
+.fc-btn-analysis:hover { background:rgba(255,255,255,0.12); color:#fff; transform:translateY(-2px); }
+
+/* CHAMP CROWN BADGE */
+.champ-crown-badge {
+  position:absolute; bottom:14px; right:14px; z-index:3;
+  font-size:18px;
+  animation: crownFloat 3s ease-in-out infinite;
+}
+@keyframes crownFloat {
+  0%,100%{transform:translateY(0) rotate(-5deg);}
+  50%{transform:translateY(-5px) rotate(5deg);}
+}
+
+/* UPCOMING EVENTS */
+.events-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+.ev-card { background:var(--surface); border-radius:6px; border:1px solid var(--border); padding:28px; position:relative; overflow:hidden; cursor:pointer; transition:transform 0.3s,box-shadow 0.3s,border-color 0.3s; }
+.ev-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--red),transparent); }
+.ev-card::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(232,0,0,0.04),transparent); opacity:0; transition:opacity 0.3s; }
+.ev-card:hover { transform:translateY(-7px); box-shadow:0 24px 60px rgba(0,0,0,0.5),0 0 0 1px rgba(232,0,0,0.3); border-color:rgba(232,0,0,0.3); }
+.ev-card:hover::after { opacity:1; }
+.ev-tag { display:inline-block; position:absolute; top:22px; right:22px; font-family:'Barlow Condensed',sans-serif; font-size:9px; font-weight:700; letter-spacing:3px; text-transform:uppercase; padding:4px 10px; border-radius:2px; background:rgba(232,0,0,0.15); border:1px solid rgba(232,0,0,0.35); color:var(--red); }
+.ev-date { font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:5px; color:var(--red); margin-bottom:10px; }
+.ev-name { font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:2px; line-height:1; margin-bottom:8px; }
+.ev-loc { font-family:'Barlow Condensed',sans-serif; font-size:13px; letter-spacing:3px; color:var(--mu
+                                                                      <button class="fc-btn fc-btn-analysis" onclick="openProfile('michael')">Analysis</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- John Brzenk -->
+      <div class="fighter-card">
+        <div class="fc-img-wrap">
+          <img src="https://dwnldzuxs8sjs.cloudfront.net/images/armwrestlers/d8GGjkHdPQrduH82.png" alt="">
+          <div class="fc-rank">UNRANKED</div>
+          <div class="fc-wr-badge">91%</div>
+        </div>
+        <div class="fc-body">
+          <div class="fc-name">John Brzenk</div>
+          <div class="fc-alias">"The Legend" · 🇺🇸</div>
+          <div class="fc-quick-stats">
+            <div class="fc-qs"><div class="fc-qs-val">61</div><div class="fc-qs-key">Wins</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">20</div><div class="fc-qs-key">Losses</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">81</div><div class="fc-qs-key">Matches</div></div>
+          </div>
+          <div class="fc-actions">
+            <button class="fc-btn fc-btn-matches" onclick="openMatches('john')"><span class="live-pip-btn"></span> Live Matches</button>
+            <button class="fc-btn fc-btn-analysis" onclick="openProfile('john')">Analysis</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arytom Morozov -->
+      <div class="fighter-card">
+        <div class="fc-img-wrap">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSMXJpiW4RmQLQrJXNHdLKmW1tQlRuJJWfv9A&s" alt="">
+          <div class="fc-rank">RANK #7</div>
+          <div class="fc-wr-badge">88%</div>
+        </div>
+        <div class="fc-body">
+          <div class="fc-name">Arytom Morozov</div>
+          <div class="fc-alias">"T-800 (TERMINATOR)" · 🇷🇺</div>
+          <div class="fc-quick-stats">
+            <div class="fc-qs"><div class="fc-qs-val">58</div><div class="fc-qs-key">Wins</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">22</div><div class="fc-qs-key">Losses</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">80</div><div class="fc-qs-key">Matches</div></div>
+          </div>
+          <div class="fc-actions">
+            <button class="fc-btn fc-btn-matches" onclick="openMatches('travis')"><span class="live-pip-btn"></span> Live Matches</button>
+            <button class="fc-btn fc-btn-analysis" onclick="openProfile('travis')">Analysis</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Denis Cyplenkov -->
+      <div class="fighter-card">
+        <div class="fc-img-wrap">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkgOKzkMbGFQhDtmChpnjYMapKCLfMPAdBww&s" alt="">
+          <div class="fc-rank">UNRANKED</div>
+          <div class="fc-wr-badge">88%</div>
+        </div>
+        <div class="fc-body">
+          <div class="fc-name">Denis Cyplenkov</div>
+          <div class="fc-alias">"The Russian Hulk" · 🇷🇺</div>
+          <div class="fc-quick-stats">
+            <div class="fc-qs"><div class="fc-qs-val">54</div><div class="fc-qs-key">Wins</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">23</div><div class="fc-qs-key">Losses</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">77</div><div class="fc-qs-key">Matches</div></div>
+          </div>
+          <div class="fc-actions">
+            <button class="fc-btn fc-btn-matches" onclick="openMatches('denis')"><span class="live-pip-btn"></span> Live Matches</button>
+            <button class="fc-btn fc-btn-analysis" onclick="openProfile('denis')">Analysis</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vitaly Laletin — RED CHAMPION (Left Hand) -->
+      <div class="fighter-card champ-red">
+        <div class="fc-img-wrap">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRm7yXx7JTsPSak_jszYcDDRZn7-i1sIjcFvQ&s" alt="">
+          <div class="fc-rank">WORLD CHAMPION (Left)</div>
+          <div class="fc-wr-badge">93%</div>
+        </div>
+        <div class="fc-body">
+          <div class="fc-name">Vitaly Laletin</div>
+          <div class="fc-alias">"The Siberian Bear" · 🇷🇺</div>
+          <div class="fc-quick-stats">
+            <div class="fc-qs"><div class="fc-qs-val">51</div><div class="fc-qs-key">Wins</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">24</div><div class="fc-qs-key">Losses</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">75</div><div class="fc-qs-key">Matches</div></div>
+          </div>
+          <div class="fc-actions">
+            <button class="fc-btn fc-btn-matches" onclick="openMatches('alexey')"><span class="live-pip-btn"></span> Live Matches</button>
+            <button class="fc-btn fc-btn-analysis" onclick="openProfile('alexey')">Analysis</button>
+          </div>
+        </div>
+        <div class="champ-crown-badge">🏆</div>
+      </div>
+
+      <!-- Murotov -->
+      <div class="fighter-card">
+        <div class="fc-img-wrap">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWAE4lwIS7ddhV542eIGUISn_tLZSyz4lXvA&s" alt="">
+          <div class="fc-rank">RANK #2 (New)</div>
+          <div class="fc-wr-badge">96%</div>
+        </div>
+        <div class="fc-body">
+          <div class="fc-name">Murotov</div>
+          <div class="fc-alias">"The Steel Hook" · 🇺🇦</div>
+          <div class="fc-quick-stats">
+            <div class="fc-qs"><div class="fc-qs-val">48</div><div class="fc-qs-key">Wins</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">26</div><div class="fc-qs-key">Losses</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">74</div><div class="fc-qs-key">Matches</div></div>
+          </div>
+          <div class="fc-actions">
+            <button class="fc-btn fc-btn-matches" onclick="openMatches('andrey')"><span class="live-pip-btn"></span> Live Matches</button>
+            <button class="fc-btn fc-btn-analysis" onclick="openProfile('andrey')">Analysis</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Genadi -->
+      <div class="fighter-card">
+        <div class="fc-img-wrap">
+          <img src="https://i.ytimg.com/vi/TEJWmiFW1NM/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLBn1dEXcTtYUgAXXC7_E2kzraWtzg" alt="">
+          <div class="fc-rank">RANK #11</div>
+          <div class="fc-wr-badge">88%</div>
+        </div>
+        <div class="fc-body">
+          <div class="fc-name">Genadi</div>
+          <div class="fc-alias">"The Iron Fist" · 🇺🇸</div>
+          <div class="fc-quick-stats">
+            <div class="fc-qs"><div class="fc-qs-val">44</div><div class="fc-qs-key">Wins</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">27</div><div class="fc-qs-key">Losses</div></div>
+            <div class="fc-qs"><div class="fc-qs-val">71</div><div class="fc-qs-key">Matches</div></div>
+          </div>
+          <div class="fc-actions">
+            <button class="fc-btn fc-btn-matches" onclick="openMatches('ron')"><span class="live-pip-btn"></span> Live Matches</button>
+            <button class="fc-btn fc-btn-analysis" onclick="openProfile('ron')">Analysis</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- EVENTS -->
+  <div class="section reveal" style="transition-delay:0.15s">
+    <div class="s-header">
+      <div>
+        <div class="s-eyebrow"><span>Schedule</span></div>
+        <div class="s-title">Upcoming <b>Events</b></div>
+      </div>
+      <span class="s-see-all">Full Schedule →</span>
+    </div>
+    <div class="events-grid">
+      <div class="ev-card"><div class="ev-tag">Main Card</div><div class="ev-date">May 18, 2026</div><div class="ev-name">Iron Storm XII</div><div class="ev-loc">📍 Las Vegas, Nevada</div><div class="ev-fighters"><div class="ev-fn">Devon Larratt</div><div class="ev-vs">VS</div><div class="ev-fn r">Levan S.</div></div></div>
+      <div class="ev-card"><div class="ev-tag">Semi-Final</div><div class="ev-date">June 7, 2026</div><div class="ev-name">Titan's Fury</div><div class="ev-loc">📍 New York City</div><div class="ev-fighters"><div class="ev-fn">Michael Todd</div><div class="ev-vs">VS</div><div class="ev-fn r">Travis Bagent</div></div></div>
+      <div class="ev-card"><div class="ev-tag">Grand Final</div><div class="ev-date">July 26, 2026</div><div class="ev-name">World Finals</div><div class="ev-loc">📍 Dubai, UAE</div><div class="ev-fighters"><div class="ev-fn">TBD</div><div class="ev-vs">VS</div><div class="ev-fn r">TBD</div></div></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-logo">Arm Wrestling<em>Arena</em></div>
+    <div class="footer-copy">© 2026 Arm Wrestling Arena · All Rights Reserved</div>
+  </footer>
+
+</div><!-- /main-page -->
+
+
+<!-- PAGE 2: PLAYER PROFILE -->
+<div id="profile-page" class="page">
+  <nav class="profile-nav">
+    <button class="profile-back-btn" onclick="goBack()">← Back to Roster</button>
+    <div class="profile-nav-logo">Arm Wrestling<em>Arena</em></div>
+    <div class="profile-nav-tabs">
+      <button class="pnt-btn active" onclick="switchProfileTab('analysis',this)">Analysis</button>
+      <button class="pnt-btn" onclick="switchProfileTab('bio',this)">Biography</button>
+      <button class="pnt-btn" onclick="switchProfileTab('matches',this)">Matches</button>
+    </div>
+    <div class="profile-nav-tag" id="profile-nav-tag">Fighter Profile</div>
+  </nav>
+
+  <div class="profile-hero">
+    <div class="profile-hero-bg" id="profile-hero-bg"></div>
+    <div class="profile-hero-scanlines"></div>
+    <div class="profile-hero-slash"></div>
+    <div class="profile-rank-watermark" id="profile-rank-watermark">#1</div>
+    <div class="profile-hero-content">
+      <div class="profile-hero-eyebrow"><span id="profile-eyebrow-text">Champion · Season 12</span></div>
+      <div class="profile-name" id="profile-name">Devon Larratt</div>
+      <div class="profile-alias" id="profile-alias">"No Limits"</div>
+      <div class="profile-hero-stats">
+        <div class="phs"><div class="phs-val" id="ps-wins">86</div><div class="phs-key">Career Wins</div></div>
+        <div class="phs"><div class="phs-val" id="ps-losses">11</div><div class="phs-key">Losses</div></div>
+        <div class="phs"><div class="phs-val" id="ps-wr">88%</div><div class="phs-key">Win Rate</div></div>
+        <div class="phs"><div class="phs-val" id="ps-strength">94</div><div class="phs-key">Strength Score</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-body">
+    <div id="tab-analysis">
+      <div class="analysis-hero-strip p-reveal" id="analysis-stat-strip"></div>
+      <div class="analysis-grid p-reveal">
+        <div class="analysis-panel">
+          <div class="analysis-panel-title">Attribute Breakdown</div>
+          <div class="attr-grid" id="profile-attr-grid"></div>
+        </div>
+        <div class="analysis-panel">
+          <div class="analysis-panel-title">Win / Loss Record</div>
+          <div class="wl-wrap" id="wl-panel"></div>
+        </div>
+      </div>
+      <div class="analysis-grid p-reveal">
+        <div class="analysis-panel">
+          <div class="analysis-panel-title">vs. Top Rival</div>
+          <div class="comparison-wrap" id="comparison-panel"></div>
+        </div>
+        <div class="analysis-panel">
+          <div class="analysis-panel-title">Career Milestones</div>
+          <div class="timeline" id="timeline-panel"></div>
+        </div>
+      </div>
+      <div class="profile-section p-reveal">
+        <div class="profile-section-eyebrow"><span>Technique</span></div>
+        <div class="profile-section-title">Playing <b>Style</b></div>
+        <div class="style-grid" id="profile-style-grid"></div>
+      </div>
+    </div>
+    <div id="tab-bio" style="display:none">
+      <div class="profile-quote p-reveal" id="profile-quote-block">
+        <div class="profile-quote-text" id="profile-quote"></div>
+        <div class="profile-quote-attr" id="profile-quote-attr"></div>
+      </div>
+      <div class="profile-section p-reveal">
+        <div class="profile-section-eyebrow"><span>Biography</span></div>
+        <div class="profile-section-title">About the <b>Fighter</b></div>
+        <div class="bio-layout">
+          <div class="bio-text" id="profile-bio"></div>
+          <div class="bio-highlights" id="profile-highlights"></div>
+        </div>
+      </div>
+    </div>
+    <div id="tab-matches-profile" style="display:none">
+      <div class="profile-section p-reveal">
+        <div class="profile-section-eyebrow"><span>Career Highlights</span></div>
+        <div class="profile-section-title">Best <b>Matches</b></div>
+        <div class="matches-list" id="profile-matches"></div>
+      </div>
+    </div>
+    <div class="profile-cta p-reveal">
+      <button class="btn-fire" onclick="window.open('https://youtu.be/B_-u3LQtX_I','_blank')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+        Watch Highlights
+      </button>
+      <button class="btn-ghost" onclick="goBack()">← Back to Roster</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- PAGE 3: MATCHES PAGE — BEAUTIFUL REDESIGN -->
+<div id="matches-page" class="page">
+
+  <!-- Full-hero section with fighter bg -->
+  <div class="matches-page-hero">
+    <div class="matches-hero-bg" id="matches-hero-bg"></div>
+    <div class="matches-hero-scanlines"></div>
+    <div class="matches-hero-vignette"></div>
+    <div class="matches-hero-slash"></div>
+
+    <div class="matches-hero-content">
+      <nav class="profile-nav" style="position:relative;top:auto;left:auto;right:auto;background:transparent;border:none;backdrop-filter:none;padding:0;margin-bottom:0;">
+        <button class="profile-back-btn" onclick="goBackFromMatches()">← Back to Roster</button>
+        <div class="profile-nav-logo">Arm Wrestling<em>Arena</em></div>
+        <div class="profile-nav-tag" id="matches-nav-tag">Match History</div>
+      </nav>
+
+      <div class="matches-hero-top">
+        <div class="matches-hero-avatar-ring" id="matches-avatar-ring">
+          <div class="matches-hero-avatar">
+            <img id="matches-avatar" src="" alt="">
+          </div>
+        </div>
+        <div class="matches-hero-identity">
+          <div class="matches-hero-eyebrow"><span id="matches-hero-eyebrow">Elite Competitor</span></div>
+          <div class="matches-hero-name" id="matches-fighter-name">Devon Larratt</div>
+          <div class="matches-hero-alias" id="matches-fighter-alias">"No Limits" · 🇨🇦</div>
+        </div>
+      </div>
+
+      <div class="matches-hero-pills" id="matches-hero-pills">
+        <div class="mhp-item"><div class="mhp-val" id="ms-total">97</div><div class="mhp-key">Total Matches</div></div>
+        <div class="mhp-item"><div class="mhp-val win-col" id="ms-wins">86</div><div class="mhp-key">Wins</div></div>
+        <div class="mhp-item"><div class="mhp-val loss-col" id="ms-losses">11</div><div class="mhp-key">Losses</div></div>
+        <div class="mhp-item"><div class="mhp-val wr-col" id="ms-wr">88%</div><div class="mhp-key">Win Rate</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky filter bar -->
+  <div class="matches-filter-bar">
+    <span class="mfb-label">Filter:</span>
+    <button class="mfb-btn active" data-filter="all">All</button>
+    <button class="mfb-btn" data-filter="win">Wins Only</button>
+    <button class="mfb-btn" data-filter="loss">Losses Only</button>
+    <div class="mfb-sep"></div>
+    <button class="mfb-btn" data-filter="champ">Championship</button>
+    <button class="mfb-btn" data-filter="main">Main Event</button>
+    <button class="mfb-btn" data-filter="final">Grand Final</button>
+  </div>
+
+  <!-- Match cards grid -->
+  <div class="matches-page-body">
+    <div class="matches-section-label" id="matches-count-label">All Matches</div>
+    <div class="matches-full-list" id="matches-full-list"></div>
+  </div>
+
+</div>
+
+
+<script>
+const FIGHTERS = {
+  devon: {
+    name:'Devon Larratt',alias:'"No Limits"',flag:'🇨🇦',rank:'#1',
+    eyebrow:'Elite Competitor · 20+ Years Career',
+    image:'https://i.redd.it/how-does-devon-larratt-have-such-a-strong-looking-core-ive-v0-njjz2crluf2g1.jpg?width=1080&format=pjpg&auto=webp&s=ec7ef8b37626e01d1b9b51136c264f9725a6a7ec',
+    wins:86,losses:11,wr:'88%',strength:94,isChamp:false,isGoldChamp:true,
+    rival:{name:'Levan Saginashvili',isGold:false},
+    quote:'"I don\'t train to be the best. I train to be better than I was yesterday — and that\'s what makes me unstoppable."',
+    bio:`<p>Devon Larratt is a Canadian arm wrestling legend whose career spans over two decades of elite competition. Born in 1975, Devon served in the Canadian Special Operations Forces before pursuing arm wrestling full-time, bringing military discipline and tactical thinking to every match.</p><p>Known for his extraordinary technique and psychological edge, Devon has competed against every major champion of his era. His ability to adapt mid-match — switching between back pressure, top roll, and hook — makes him one of the most complete arm wrestlers in history.</p><p>Despite facing career-threatening injuries, Devon has always returned stronger, proving that his mental fortitude is as legendary as his physical power.</p>`,
+    highlights:[
+      {label:'Nationality',val:'🇨🇦 Canadian',color:''},
+      {label:'Born',val:'1975',color:''},
+      {label:'Best Hand',val:'Right Hand',color:'red'},
+      {label:'Career Start',val:'2002',color:''},
+      {label:'Peak Ranking',val:'#1 World',color:'red'},
+      {label:'Championships',val:'12 Titles',color:'gold'},
+    ],
+    style:[
+      {icon:'🎯',name:'Top Roll Master',desc:'Devon\'s top roll technique is considered the finest in professional arm wrestling — precise, calculated, and virtually unstoppable.'},
+      {icon:'🧠',name:'Psychological Warrior',desc:'His mental game is legendary. Devon reads opponents like books, adapting his approach in real-time to exploit weaknesses.'},
+      {icon:'⚡',name:'Explosive Start',desc:'Among the fastest starters in the sport. Devon\'s first-move speed has caught countless opponents off-guard.'},
+    ],
+    attrs:[
+      {name:'Grip Power',val:97,pct:'97%'},{name:'Top Roll',val:99,pct:'99%'},
+      {name:'Hook Technique',val:88,pct:'88%'},{name:'Back Pressure',val:91,pct:'91%'},
+      {name:'Endurance',val:95,pct:'95%'},{name:'Mental Strength',val:98,pct:'98%'},
+    ],
+    rivalAttrs:[75,80,98,97,88,90],
+    milestones:[
+      {year:'2002',event:'First WAF Title',detail:'Won first world championship at age 27'},
+      {year:'2010',event:'5 Consecutive Titles',detail:'Dominated the decade with unbroken reign'},
+      {year:'2019',event:'Comeback Win',detail:'Returned from injury to defeat Michael Todd'},
+      {year:'2021',event:'Dubai Supermatch',detail:'Defeated Michael Todd in historic Dubai match'},
+      {year:'2023',event:'Last Stand Victory',detail:'Defeated Denis Cyplenkov in Turkey'},
+      {year:'2024',event:'Semi-Final vs Levan',detail:'Hard-fought loss to Georgian Hulk'},
+    ],
+    matches:[
+      {result:'win',year:'2023',event:'Grand Final · Season 12',title:'Devon Larratt',opponent:'Denis Cyplenkov',sub:'The Last Stand · Turkey',badge:'badge-final',venue:'Istanbul, Turkey',method:'Dominant Victory',type:'final'},
+      {result:'win',year:'2021',event:'Main Event · WAF',title:'Devon Larratt',opponent:'Michael Todd',sub:'"No Limits" defeats "The Monster" · Dubai',badge:'badge-main',venue:'Dubai, UAE',method:'Technical Win',type:'main'},
+      {result:'loss',year:'2024',event:'Semi-Final · Season 12',title:'Devon Larratt',opponent:'Levan Saginashvili',sub:'Georgian Hulk dominates · Istanbul',badge:'badge-semi',venue:'Istanbul, Turkey',method:'Defeat 0-6',type:'main'},
+      {result:'win',year:'2022',event:'Championship · WAL',title:'Devon Larratt',opponent:'Travis Bagent',sub:'Dominant performance in 8 pulls',badge:'badge-champ',venue:'Las Vegas, NV',method:'Championship Win',type:'champ'},
+      {result:'win',year:'2020',event:'Zloty Tur',title:'Devon Larratt',opponen                             
